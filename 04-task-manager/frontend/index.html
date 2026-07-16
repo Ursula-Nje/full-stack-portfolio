@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Task Manager</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f4f8; margin: 0; }
+  .app { max-width: 480px; margin: 40px auto; background: white; padding: 24px;
+         border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  h1 { font-size: 1.4rem; color: #1a1a2e; }
+  input { width: 70%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+  button { padding: 8px 14px; border: none; border-radius: 6px; background: #1a1a2e;
+           color: white; cursor: pointer; margin-left: 6px; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; align-items: center; justify-content: space-between;
+       padding: 10px 0; border-bottom: 1px solid #eee; }
+  .done { text-decoration: line-through; color: #999; }
+  .del { background: #d64550; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const API = "http://localhost:5000/tasks";
+
+function App() {
+  const [tasks, setTasks] = React.useState([]);
+  const [title, setTitle] = React.useState("");
+
+  const load = () => fetch(API).then(r => r.json()).then(setTasks).catch(console.error);
+  React.useEffect(load, []);
+
+  const addTask = () => {
+    if (!title.trim()) return;
+    fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    }).then(() => { setTitle(""); load(); });
+  };
+
+  const toggleDone = (task) => {
+    fetch(`${API}/${task.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done: !task.done }),
+    }).then(load);
+  };
+
+  const remove = (id) => {
+    fetch(`${API}/${id}`, { method: "DELETE" }).then(load);
+  };
+
+  return (
+    <div className="app">
+      <h1>Task Manager</h1>
+      <div>
+        <input value={title} onChange={e => setTitle(e.target.value)}
+               placeholder="New task..."
+               onKeyDown={e => e.key === "Enter" && addTask()} />
+        <button onClick={addTask}>Add</button>
+      </div>
+      <ul>
+        {tasks.map(t => (
+          <li key={t.id}>
+            <span className={t.done ? "done" : ""} onClick={() => toggleDone(t)}
+                  style={{ cursor: "pointer" }}>
+              {t.title}
+            </span>
+            <button className="del" onClick={() => remove(t.id)}>x</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

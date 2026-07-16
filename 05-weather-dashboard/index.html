@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Weather Dashboard</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; background: linear-gradient(135deg,#89f7fe,#66a6ff);
+         min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; }
+  .card { background: white; padding: 32px; border-radius: 16px; width: 320px;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.15); text-align: center; }
+  input { padding: 8px; width: 65%; border-radius: 6px; border: 1px solid #ccc; }
+  button { padding: 8px 12px; border: none; border-radius: 6px; background: #1a1a2e;
+           color: white; margin-left: 6px; cursor: pointer; }
+  .temp { font-size: 2.5rem; margin: 12px 0; color: #1a1a2e; }
+  .error { color: #d64550; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+function App() {
+  const [city, setCity] = React.useState("Nairobi");
+  const [weather, setWeather] = React.useState(null);
+  const [status, setStatus] = React.useState("idle");
+
+  const search = async () => {
+    setStatus("loading");
+    try {
+      const geo = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+      ).then(r => r.json());
+      if (!geo.results || geo.results.length === 0) {
+        setStatus("error"); return;
+      }
+      const { latitude, longitude, name, country } = geo.results[0];
+      const wx = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+      ).then(r => r.json());
+      setWeather({ ...wx.current_weather, name, country });
+      setStatus("done");
+    } catch (e) {
+      setStatus("error");
+    }
+  };
+
+  React.useEffect(() => { search(); }, []);
+
+  return (
+    <div className="card">
+      <h2>Weather Dashboard</h2>
+      <div>
+        <input value={city} onChange={e => setCity(e.target.value)}
+               onKeyDown={e => e.key === "Enter" && search()} />
+        <button onClick={search}>Go</button>
+      </div>
+      {status === "loading" && <p>Loading...</p>}
+      {status === "error" && <p className="error">City not found.</p>}
+      {status === "done" && weather && (
+        <div>
+          <p>{weather.name}, {weather.country}</p>
+          <div className="temp">{weather.temperature}°C</div>
+          <p>Wind: {weather.windspeed} km/h</p>
+        </div>
+      )}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
